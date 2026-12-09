@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бронирование загородных домов · Демо</title>
+<style>
+  :root{
+    --bg:#f5f3ee;
+    --panel:#ffffff;
+    --ink:#1f2a24;
+    --muted:#6b7a71;
+    --line:#e2e6e1;
+    --green:#2f7d4f;
+    --blue:#2563eb;
+    --gray:#7c8a83;
+    --red:#c0392b;
+    --radius:16px;
+  }
+
+  *,*::before,*::after{ box-sizing:border-box; }
+
+  body{
+    margin:0;
+    font-family: system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.5;
+    -webkit-text-size-adjust:100%;
+  }
+
+  :focus-visible{
+    outline:3px solid var(--blue);
+    outline-offset:2px;
+    border-radius:8px;
+  }
+
+  /* ---------- Шапка ---------- */
+  .site-header{
+    background:linear-gradient(120deg,#1f3b2c,#2f5c41);
+    color:#fff;
+    padding:18px 20px;
+  }
+  .header-inner{ max-width:1280px; margin:0 auto; }
+  .site-header h1{ margin:0; font-size:22px; letter-spacing:.5px; }
+  .notice{
+    margin:8px 0 0;
+    font-size:14px;
+    font-weight:700;
+    color:#ffd98a;
+  }
+
+  /* ---------- Макет ---------- */
+  .layout{
+    display:grid;
+    grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
+    gap:18px;
+    max-width:1280px;
+    margin:18px auto 48px;
+    padding:0 20px;
+    align-items:start;
+  }
+  @media (max-width:960px){
+    .layout{ grid-template-columns:1fr; }
+  }
+
+  .panel{
+    background:var(--panel);
+    border-radius:var(--radius);
+    padding:16px;
+    box-shadow:0 1px 2px rgba(20,40,30,.06), 0 8px 24px rgba(20,40,30,.06);
+  }
+
+  @media (min-width:961px){
+    .side{
+      position:sticky;
+      top:16px;
+      max-height:calc(100vh - 32px);
+      overflow-y:auto;
+    }
+  }
+
+  .panel-title{
+    margin:0 0 10px;
+    font-size:16px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .panel-title::before{
+    content:"";
+    width:6px; height:16px;
+    border-radius:3px;
+    background:var(--green);
+  }
+
+  /* ---------- Панель дат ---------- */
+  .date-bar{
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px;
+    margin-bottom:12px;
+  }
+
+  .field{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    font-size:13px;
+    color:var(--muted);
+    flex:1 1 150px;
+    min-width:0;
+  }
+  .field input[type="date"],
+  .field input[type="number"],
+  .field select{
+    font:inherit;
+    font-size:15px;
+    color:var(--ink);
+    padding:8px 10px;
+    border:2px solid var(--line);
+    border-radius:10px;
+    background:#fff;
+    min-width:0;
+    width:100%;
+  }
+  .field input:focus,
+  .field select:focus{
+    border-color:var(--blue);
+    outline:none;
+  }
+
+  /* ---------- Фильтры ---------- */
+  .filters{
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px 20px;
+    padding:12px;
+    border-radius:12px;
+    background:#f3f7f3;
+    border:1px solid #e0ebe0;
+  }
+  .filters .field{ flex:1 1 200px; }
+  .filters input[type="range"]{
+    width:100%;
+    accent-color:var(--green);
+    height:28px;
+    cursor:pointer;
+  }
+  .filters output{
+    font-weight:700;
+    color:var(--ink);
+  }
+
+  /* ---------- Карта ---------- */
+  .map{
+    position:relative;
+    min-height:470px;
+    margin:14px 0 10px;
+    border-radius:14px;
+    border:1px solid #cfe0c6;
+    overflow:hidden;
+    background:
+      radial-gradient(circle at 15% 8%, rgba(255,255,255,.7), transparent 45%),
+      linear-gradient(180deg,#d7ecff 0%,#e9f6dc 30%,#cfe9b8 100%);
+  }
+  @media (max-width:600px){
+    .map{ min-height:400px; }
+  }
+
+  .house{
+    position:absolute;
+    transform:translate(-50%,-50%);
+    width:clamp(52px,14%,92px);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:2px;
+    padding:8px 4px 6px;
+    border:2px solid transparent;
+    border-radius:14px;
+    background:rgba(255,255,255,.82);
+    box-shadow:0 2px 6px rgba(30,60,40,.14);
+    cursor:pointer;
+    font:inherit;
+    color:inherit;
+    z-index:2;
+    transition:transform .15s ease, box-shadow .15s ease, background .15s ease, border-color .15s ease;
+  }
+  .house:hover:not(:disabled){
+    transform:translate(-50%,-50%) scale(1.07);
+    box-shadow:0 6px 16px rgba(30,60,40,.22);
+  }
+  .house:disabled{ cursor:not-allowed; }
+
+  .house-icon{
+    position:relative;
+    display:block;
+    width:40px;
+    height:38px;
+  }
+  .house-icon svg{ width:100%; height:100%; display:block; }
+
+  .roof{ fill:#c0653f; }
+  .wall{ fill:#f0d9b5; }
+  .door{ fill:#8a5a34; }
+  .window{ fill:#9cc9ea; }
+
+  .house-badge{
+    position:absolute;
+    top:-8px; right:-8px;
+    width:20px; height:20px;
+    display:grid;
+    place-items:center;
+    border-radius:50%;
+    font-size:11px;
+    font-weight:700;
+    color:#fff;
+    background:var(--green);
+    border:2px solid #fff;
+    box-shadow:0 1px 3px rgba(0,0,0,.25);
+  }
+
+  .house-name{
+    font-size:11px;
+    font-weight:700;
+    line-height:1.2;
+    text-align:center;
+    word-break:break-all;
+  }
+  .house-meta{
+    font-size:9px;
+    line-height:1.2;
+    text-align:center;
+    color:var(--muted);
+  }
+
+  /* Статусы: цвет + значок + текст */
+  .house.is-free{ border-color:#a7d8b7; }
+  .house.is-selected{
+    border-color:var(--blue);
+    background:#fff;
+    box-shadow:0 0 0 4px rgba(37,99,235,.22);
+  }
+  .house.is-selected .house-badge{ background:var(--blue); }
+  .house.is-booked{
+    background:rgba(240,243,241,.92);
+    border-color:#d5dbd7;
+    color:#8a958f;
+  }
+  .house.is-booked .house-icon{ filter:grayscale(1); opacity:.5; }
+  .house.is-booked .house-badge{ background:var(--gray); }
+  .house.is-hidden{ display:none; }
+
+  /* ---------- Легенда ---------- */
+  .legend{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px 18px;
+    margin:0;
+    padding:0;
+    list-style:none;
+    font-size:13px;
+    color:var(--muted);
+  }
+  .legend li{ display:flex; align-items:center; gap:6px; }
+  .legend .dot{
+    width:20px; height:20px;
+    display:grid; place-items:center;
+    border-radius:50%;
+    color:#fff;
+    font-size:11px;
+    font-weight:700;
+  }
+  .legend .dot.free{ background:var(--green); }
+  .legend .dot.selected{ background:var(--blue); }
+  .legend .dot.booked{ background:var(--gray); }
+
+  /* ---------- Список ---------- */
+  .house-list{
+    list-style:none;
+    margin:0 0 16px;
+    padding:0;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    max-height:340px;
+    overflow-y:auto;
+  }
+
+  .list-btn{
+    width:100%;
+    display:grid;
+    grid-template-columns:1fr auto;
+    grid-template-areas:
+      "main status"
+      "facts status";
+    gap:2px 10px;
+    padding:10px 12px;
+    border:2px solid var(--line);
+    border-radius:12px;
+    background:#fff;
+    font:inherit;
+    color:inherit;
+    text-align:left;
+    cursor:pointer;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .list-btn:hover:not(:disabled){ border-color:#9ec9ae; background:#f7fbf7; }
+  .list-btn:disabled{ cursor:not-allowed; background:#f4f6f5; color:#8a958f; }
+
+  .list-main{ grid-area:main; display:flex; flex-direction:column; min-width:0; }
+  .list-name{ font-weight:700; font-size:14px; }
+  .list-feature{
+    font-size:12px;
+    color:var(--muted);
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .list-facts{ grid-area:facts; font-size:12px; color:var(--muted); }
+  .list-status{
+    grid-area:status;
+    align-self:center;
+    font-size:12px;
+    font-weight:700;
+    padding:3px 10px;
+    border-radius:999px;
+    white-space:nowrap;
+  }
+  .status-free{ background:#e6f4ea; color:#1f6b40; }
+  .status-selected{ background:#e6efff; color:#1d4ed8; }
+  .status-booked{ background:#eceeed; color:#5d6b64; }
+
+  .list-btn.is-selected{ border-color:var(--blue); box-shadow:0 0 0 3px rgba(37,99,235,.15); }
+  .list-btn.is-booked{ border-color:#e0e4e1; }
+
+  .list-empty{
+    padding:14px;
+    text-align:center;
+    color:var(--muted);
+    font-size:13px;
+    border:1px dashed var(--line);
+    border-radius:12px;
+  }
+
+  /* ---------- Карточка бронирования ---------- */
+  .card{
+    border:2px solid #e3ece5;
+    border-radius:14px;
+    padding:14px;
+    background:#fbfdfb;
+    margin-bottom:16px;
+  }
+  .card .field{ flex:initial; margin-bottom:10px; }
+
+  .card-hint{
+    margin:0 0 10px;
+    font-size:12.5px;
+    color:var(--muted);
+    line-height:1.5;
+  }
+
+  .summary{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px 12px;
+    margin:0 0 10px;
+    padding:10px;
+    border-radius:12px;
+    background:#fff;
+    border:1px solid var(--line);
+    font-size:13px;
+  }
+  .summary div{ display:flex; flex-direction:column; gap:2px; }
+  .summary dt{ color:var(--muted); font-size:12px; }
+  .summary dd{ margin:0; font-weight:700; font-size:14px; }
+  .summary .total{ grid-column:1 / -1; border-top:1px dashed var(--line); padding-top:8px; }
+  .summary .total dd{ font-size:20px; color:var(--green); }
+
+  .card-msg{
+    margin:0 0 10px;
+    font-size:13px;
+    font-weight:600;
+    min-height:0;
+    line-height:1.45;
+  }
+  .card-msg:empty{ display:none; }
+  .card-msg.is-error{
+    color:var(--red);
+    background:#fdecea;
+    border:1px solid #f5c6c0;
+    padding:8px 10px;
+    border-radius:10px;
+  }
+  .card-msg.is-success{
+    color:#1f6b40;
+    background:#e6f4ea;
+    border:1px solid #b9e0c6;
+    padding:8px 10px;
+    border-radius:10px;
+  }
+
+  .btn{
+    font:inherit;
+    font-weight:700;
+    border-radius:10px;
+    border:2px solid transparent;
+    cursor:pointer;
+    padding:10px 16px;
+    transition:filter .15s ease, background .15s ease;
+  }
+  .btn:hover{ filter:brightness(.95); }
+  .btn-primary{
+    width:100%;
+    background:var(--green);
+    color:#fff;
+    font-size:15px;
+  }
+  .btn-cancel{
+    background:#fff;
+    border-color:#f0b9b2;
+    color:var(--red);
+    padding:6px 12px;
+    font-size:13px;
+    white-space:nowrap;
+  }
+
+  /* ---------- Мои бронирования ---------- */
+  .booking-list{
+    list-style:none;
+    margin:0;
+    padding:0;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .booking{
+    display:grid;
+    grid-template-columns:1fr auto;
+    grid-template-areas:
+      "info total"
+      "info cancel";
+    gap:4px 10px;
+    align-items:center;
+    padding:10px 12px;
+    border-radius:12px;
+    border:1px solid var(--line);
+    background:#fff;
+  }
+  .booking-info{ grid-area:info; display:flex; flex-direction:column; min-width:0; }
+  .booking-info strong{ font-size:14px; }
+  .booking-info span{ font-size:12px; color:var(--muted); }
+  .booking-total{ grid-area:total; font-weight:700; color:var(--green); justify-self:end; }
+  .booking .btn-cancel{ grid-area:cancel; justify-self:end; }
+
+  .booking-list .empty{
+    padding:14px;
+    text-align:center;
+    color:var(--muted);
+    font-size:13px;
+    border:1px dashed var(--line);
+    border-radius:12px;
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <h1>Бронирование загородных домов</h1>
+    <p class="notice">Демо-урок: бронирования сохраняются только в этом браузере.</p>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ================= Левая колонка: карта ================= -->
+  <section class="panel" aria-labelledby="mapTitle">
+    <h2 class="panel-title" id="mapTitle">Карта деревни</h2>
+
+    <div class="date-bar">
+      <label class="field">
+        <span>Дата заезда</span>
+        <input type="date" id="checkInInput">
+      </label>
+      <label class="field">
+        <span>Количество ночей (1–30)</span>
+        <input type="number" id="nightsInput" min="1" max="30" step="1" inputmode="numeric">
+      </label>
+    </div>
+
+    <div class="filters">
+      <label class="field">
+        <span>Мин. человек: <output id="capOut">1</output> чел.</span>
+        <input type="range" id="capRange" min="1" max="8" step="1" value="1">
+      </label>
+      <label class="field">
+        <span>Макс. цена за ночь: <output id="priceOut">¥500</output></span>
+        <input type="range" id="priceRange" min="100" max="500" step="20" value="500">
+      </label>
+    </div>
+
+    <div class="map" id="map" role="group" aria-label="Карта деревни: нажмите на дом, чтобы выбрать"></div>
+
+    <ul class="legend">
+      <li><span class="dot free" aria-hidden="true">✓</span> Доступно</li>
+      <li><span class="dot selected" aria-hidden="true">★</span> Выбрано</li>
+      <li><span class="dot booked" aria-hidden="true">🔒</span> Забронировано (недоступно)</li>
+    </ul>
+  </section>
+
+  <!-- ================= Правая колонка: список + форма + брони ================= -->
+  <aside class="panel side" aria-labelledby="listTitle">
+    <h2 class="panel-title" id="listTitle">Список домов</h2>
+    <ul class="house-list" id="houseList"></ul>
+
+    <section class="card" aria-labelledby="cardTitle">
+      <h2 class="panel-title" id="cardTitle">Форма бронирования</h2>
+
+      <p class="card-hint" id="cardHouseInfo">
+        Дом ещё не выбран. Нажмите на домик на карте, в списке выше или выберите в раскрывающемся списке.
+      </p>
+
+      <label class="field">
+        <span>Дом</span>
+        <select id="houseSelect">
+          <option value="">— Выберите дом —</option>
+        </select>
+      </label>
+
+      <dl class="summary">
+        <div><dt>Заезд</dt><dd id="cardCheckIn">—</dd></div>
+        <div><dt>Выезд</dt><dd id="cardCheckOut">—</dd></div>
+        <div><dt>Ночей</dt><dd id="cardNights">—</dd></div>
+        <div class="total"><dt>Итого</dt><dd id="cardTotal">—</dd></div>
+      </dl>
+
+      <p class="card-msg" id="cardMsg" role="status" aria-live="polite"></p>
+
+      <button type="button" class="btn btn-primary" id="confirmBtn">Подтвердить бронирование</button>
+    </section>
+
+    <section aria-labelledby="bookTitle">
+      <h2 class="panel-title" id="bookTitle">Мои бронирования</h2>
+      <ul class="booking-list" id="bookingList"></ul>
+    </section>
+  </aside>
+
+</main>
+
+<script>
+'use strict';
+
+/* ============================================================
+   1. Данные
+   ============================================================ */
+
+const STORAGE_KEY = 'village-booking-demo-v1';
+
+const HOUSES = [
+  { id:'h1',  name:'Дубовый домик', capacity:2, price:120, x:12, y:20, feature:'Уютный отдельный домик под старым дубом, тихо и уединённо' },
+  { id:'h2',  name:'Сосновая вилла', capacity:4, price:210, x:37, y:20, feature:'Рядом с сосновым лесом, с камином и террасой' },
+  { id:'h3',  name:'Домик у реки', capacity:3, price:170, x:62, y:20, feature:'Вид на реку, удобно для рыбалки и прогулок' },
+  { id:'h4',  name:'Гостевой дом с садом', capacity:6, price:320, x:87, y:20, feature:'Большой сад и зона барбекю, подходит для семьи' },
+  { id:'h5',  name:'Еловый домик', capacity:2, price:140, x:24, y:50, feature:'Домик на возвышенности с широким обзором' },
+  { id:'h6',  name:'Пшеничный постоялый двор', capacity:8, price:420, x:49, y:50, feature:'Большой двор для 8 человек с длинным столом' },
+  { id:'h7',  name:'Терраса у озера', capacity:5, price:280, x:74, y:50, feature:'Терраса с видом на озеро, лучшее место для заката' },
+  { id:'h8',  name:'Дом у виноградника', capacity:4, price:230, x:12, y:78, feature:'Каменный дом у виноградника, завтрак включён' },
+  { id:'h9',  name:'Старая мельница',   capacity:3, price:160, x:42, y:78, feature:'Отреставрированная старая мельница, очень атмосферно' },
+  { id:'h10', name:'Домик на вершине', capacity:7, price:360, x:72, y:78, feature:'Домик на вершине холма, отличный вид на звёзды' }
+];
+
+/* ============================================================
+   2. Работа с датами
+   ============================================================ */
+
+function pad2(n){ return String(n).padStart(2, '0'); }
+
+function toISO(d){
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+
+function parseISO(iso){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+  if (!m) return null;
+  const y = Number(m[1]), mo = Number(m[2]), da = Number(m[3]);
+  const d = new Date(y, mo - 1, da);
+  if (d.getFullYear() !== y || d.getMonth() !== mo - 1 || d.getDate() !== da) return null;
+  return d;
+}
+
+function dayNumber(iso){
+  const d = parseISO(iso);
+  if (!d) return null;
+  return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+}
+
+function addDays(iso, n){
+  const d = parseISO(iso);
+  if (!d) return '';
+  d.setDate(d.getDate() + n);
+  return toISO(d);
+}
+
+function todayISO(){
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return toISO(d);
+}
+
+function defaultCheckIn(){
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() + 1);
+  return toISO(d);
+}
+
+/* ============================================================
+   3. Состояние + localStorage
+   ============================================================ */
+
+function loadBookings(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (b) {
+      return b
+        && typeof b.id === 'string'
+        && typeof b.houseId === 'string'
+        && typeof b.checkIn === 'string'
+        && Number.isFinite(b.nights)
+        && b.nights >= 1;
+    }).map(function (b) {
+      const house = HOUSES.find(function (h) { return h.id === b.houseId; });
+      return {
+        id: b.id,
+        houseId: b.houseId,
+        houseName: typeof b.houseName === 'string' ? b.houseName : (house ? house.name : 'Неизвестный дом'),
+        checkIn: b.checkIn,
+        nights: b.nights,
+        total: Number.isFinite(b.total) ? b.total : 0,
+        createdAt: typeof b.createdAt === 'string' ? b.createdAt : ''
+      };
+    });
+  } catch (err) {
+    return [];
+  }
+}
+
+function saveBookings(){
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.bookings));
+  } catch (err) {
+    /* Игнорируем ошибки записи, например в приватном режиме */
+  }
+}
+
+const state = {
+  checkIn: defaultCheckIn(),
+  nights: 2,
+  selectedId: null,
+  minCapacity: 1,
+  maxPrice: 500,
+  bookings: loadBookings()
+};
+
+/* ============================================================
+   4. Ссылки на DOM
+   ============================================================ */
+
+const mapEl          = document.getElementById('map');
+const listEl         = document.getElementById('houseList');
+const bookingListEl  = document.getElementById('bookingList');
+const houseSelectEl  = document.getElementById('houseSelect');
+const cardMsgEl      = document.getElementById('cardMsg');
+const cardHouseInfoEl= document.getElementById('cardHouseInfo');
+const cardCheckInEl  = document.getElementById('cardCheckIn');
+const cardCheckOutEl = document.getElementById('cardCheckOut');
+const cardNightsEl   = document.getElementById('cardNights');
+const cardTotalEl    = document.getElementById('cardTotal');
+const confirmBtn     = document.getElementById('confirmBtn');
+const checkInInput   = document.getElementById('checkInInput');
+const nightsInput    = document.getElementById('nightsInput');
+const capRange       = document.getElementById('capRange');
+const priceRange     = document.getElementById('priceRange');
+const capOut         = document.getElementById('capOut');
+const priceOut       = document.getElementById('priceOut');
+
+/* ============================================================
+   5. Бизнес-логика
+   ============================================================ */
+
+function matchesFilters(house){
+  return house.capacity >= state.minCapacity && house.price <= state.maxPrice;
+}
+
+/* Допустимый ли интервал дат */
+function validRange(checkIn, nights){
+  const start = dayNumber(checkIn);
+  if (start === null) return null;
+  if (!Number.isFinite(nights) || nights < 1) return null;
+  return { start: start, end: start + nights };
+}
+
+/* Свободен ли дом в указанном интервале (не пересекается с бронями) */
+function isAvailable(houseId, checkIn, nights){
+  const range = validRange(checkIn, nights);
+  if (!range) return true;
+
+  return !state.bookings.some(function (b) {
+    if (b.houseId !== houseId) return false;
+    const bs = dayNumber(b.checkIn);
+    if (bs === null) return false;
+    const be = bs + b.nights;
+    return range.start < be && bs < range.end;
+  });
+}
+
+/* ============================================================
+   6. Построение DOM (один раз)
+   ============================================================ */
+
+function buildSelect(){
+  let html = '<option value="">— Выберите дом —</option>';
+  HOUSES.forEach(function (h) {
+    html += '<option value="' + h.id + '">' + h.name +
+            ' (' + h.capacity + ' чел. · ¥' + h.price + '/ночь)</option>';
+  });
+  houseSelectEl.innerHTML = html;
+}
+
+function buildMap(){
+  HOUSES.forEach(function (h) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'house';
+    btn.dataset.id = h.id;
+    btn.style.left = h.x + '%';
+    btn.style.top  = h.y + '%';
+    btn.innerHTML =
+      '<span class="house-icon">' +
+        '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">' +
+          '<path class="roof" d="M4 30 L32 5 L60 30 Z"/>' +
+          '<rect class="wall" x="13" y="30" width="38" height="26" rx="2"/>' +
+          '<rect class="window" x="17" y="35" width="8" height="8" rx="1"/>' +
+          '<rect class="window" x="39" y="35" width="8" height="8" rx="1"/>' +
+          '<rect class="door" x="27" y="41" width="10" height="15" rx="1"/>' +
+        '</svg>' +
+        '<span class="house-badge" aria-hidden="true"></span>' +
+      '</span>' +
+      '<span class="house-name"></span>' +
+      '<span class="house-meta"></span>';
+
+    btn.addEventListener('click', function () { selectHouse(h.id); });
+    mapEl.appendChild(btn);
+  });
+}
+
+function buildList(){
+  HOUSES.forEach(function (h) {
+    const li = document.createElement('li');
+    li.dataset.id = h.id;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'list-btn';
+    btn.innerHTML =
+      '<span class="list-main">' +
+        '<span class="list-name"></span>' +
+        '<span class="list-feature"></span>' +
+      '</span>' +
+      '<span class="list-facts"></span>' +
+      '<span class="list-status"></span>';
+
+    btn.addEventListener('click', function () { selectHouse(h.id); });
+    li.appendChild(btn);
+    listEl.appendChild(li);
+  });
+}
+
+/* ============================================================
+   7. Отрисовка
+   ============================================================ */
+
+function renderMap(){
+  HOUSES.forEach(function (h) {
+    const btn = mapEl.querySelector('[data-id="' + h.id + '"]');
+    if (!btn) return;
+
+    const visible  = matchesFilters(h);
+    const booked   = !isAvailable(h.id, state.checkIn, state.nights);
+    const selected = state.selectedId === h.id;
+
+    btn.classList.toggle('is-hidden', !visible);
+    btn.classList.toggle('is-booked', visible && booked);
+    btn.classList.toggle('is-selected', visible && !booked && selected);
+    btn.classList.toggle('is-free', visible && !booked && !selected);
+    btn.disabled = !visible || booked;
+
+    btn.querySelector('.house-name').textContent = h.name;
+
+    const metaEl  = btn.querySelector('.house-meta');
+    const badgeEl = btn.querySelector('.house-badge');
+    let statusText;
+
+    if (booked) {
+      statusText = 'Забронировано';
+      badgeEl.textContent = '🔒';
+      metaEl.textContent  = 'Забронировано';
+    } else if (selected) {
+      statusText = 'Выбрано';
+      badgeEl.textContent = '★';
+      metaEl.textContent  = '¥' + h.price + '/ночь';
+    } else {
+      statusText = 'Доступно';
+      badgeEl.textContent = '✓';
+      metaEl.textContent  = h.capacity + ' чел. · ¥' + h.price;
+    }
+
+    btn.setAttribute('aria-pressed', (selected && !booked) ? 'true' : 'false');
+    btn.setAttribute(
+      'aria-label',
+      h.name + ', до ' + h.capacity + ' чел., ¥' + h.price +
+      '/ночь, статус: ' + statusText + (booked ? ', недоступен для выбора' : '')
+    );
+  });
+}
+
+function renderList(){
+  let visibleCount = 0;
+
+  HOUSES.forEach(function (h) {
+    const li  = listEl.querySelector('[data-id="' + h.id + '"]');
+    if (!li) return;
+    const btn = li.querySelector('.list-btn');
+
+    const visible  = matchesFilters(h);
+    const booked   = !isAvailable(h.id, state.checkIn, state.nights);
+    const selected = state.selectedId === h.id;
+
+    li.hidden = !visible;
+    if (!visible) return;
+    visibleCount++;
+
+    btn.disabled = booked;
+    btn.classList.toggle('is-selected', selected && !booked);
+    btn.classList.toggle('is-booked', booked);
+
+    btn.querySelector('.list-name').textContent    = h.name;
+    btn.querySelector('.list-feature').textContent = h.feature;
+    btn.querySelector('.list-facts').textContent   =
+      h.capacity + ' чел. · ¥' + h.price + '/ночь';
+
+    const statusEl = btn.querySelector('.list-status');
+    if (booked) {
+      statusEl.textContent = '🔒 Забронировано';
+      statusEl.className = 'list-status status-booked';
+    } else if (selected) {
+      statusEl.textContent = '★ Выбрано';
+      statusEl.className = 'list-status status-selected';
+    } else {
+      statusEl.textContent = '✓ Доступно';
+      statusEl.className = 'list-status status-free';
+    }
+  });
+
+  let emptyEl = listEl.querySelector('.list-empty');
+  if (visibleCount === 0) {
+    if (!emptyEl) {
+      emptyEl = document.createElement('li');
+      emptyEl.className = 'list-empty';
+      emptyEl.textContent = 'Нет домов, подходящих под фильтры. Увеличьте число людей или цену.';
+      listEl.appendChild(emptyEl);
+    }
+  } else if (emptyEl) {
+    emptyEl.remove();
+  }
+}
+
+function renderCard(){
+  const house = HOUSES.find(function (h) { return h.id === state.selectedId; }) || null;
+  const nights = state.nights;
+  const nightsValid = Number.isFinite(nights) && Number.isInteger(nights) && nights >= 1;
+  const dateValid = dayNumber(state.checkIn) !== null;
+
+  houseSelectEl.value = state.selectedId || '';
+
+  if (!house) {
+    cardHouseInfoEl.textContent =
+      'Дом ещё не выбран. Нажмите на домик на карте, в списке выше или выберите в раскрывающемся списке.';
+    cardCheckInEl.textContent  = '—';
+    cardCheckOutEl.textContent = '—';
+    cardNightsEl.textContent   = '—';
+    cardTotalEl.textContent    = '—';
+    return;
+  }
+
+  cardHouseInfoEl.textContent =
+    house.name + ' · до ' + house.capacity + ' чел. · ¥' + house.price +
+    '/ночь · ' + house.feature;
+
+  cardCheckInEl.textContent = dateValid ? state.checkIn : '—';
+  cardCheckOutEl.textContent =
+    (dateValid && nightsValid) ? addDays(state.checkIn, nights) : '—';
+  cardNightsEl.textContent = nightsValid ? (nights + ' ноч.') : '—';
+  cardTotalEl.textContent  =
+    (nightsValid && dateValid) ? ('¥' + (nights * house.price)) : '—';
+}
+
+function renderBookings(){
+  const items = state.bookings.slice().sort(function (a, b) {
+    return (a.checkIn + a.id).localeCompare(b.checkIn + b.id);
+  });
+
+  bookingListEl.innerHTML = '';
+
+  if (items.length === 0) {
+    const li = document.createElement('li');
+    li.className = 'empty';
+    li.textContent = 'Пока нет бронирований.';
+    bookingListEl.appendChild(li);
+    return;
+  }
+
+  items.forEach(function (b) {
+    const li = document.createElement('li');
+    li.className = 'booking';
+
+    const info = document.createElement('div');
+    info.className = 'booking-info';
+
+    const nameEl = document.createElement('strong');
+    nameEl.textContent = b.houseName;
+
+    const detailEl = document.createElement('span');
+    detailEl.textContent =
+      b.checkIn + ' заезд · ' + b.nights + ' ноч. (' + addDays(b.checkIn, b.nights) + ' выезд)';
+
+    info.appendChild(nameEl);
+    info.appendChild(detailEl);
+
+    const totalEl = document.createElement('span');
+    totalEl.className = 'booking-total';
+    totalEl.textContent = '¥' + b.total;
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'btn btn-cancel';
+    cancelBtn.textContent = 'Отменить бронирование';
+    cancelBtn.setAttribute('aria-label', 'Отменить бронирование: ' + b.houseName);
+    cancelBtn.addEventListener('click', function () { cancelBooking(b.id); });
+
+    li.appendChild(info);
+    li.appendChild(totalEl);
+    li.appendChild(cancelBtn);
+    bookingListEl.appendChild(li);
+  });
+}
+
+function render(){
+  renderMap();
+  renderList();
+  renderCard();
+  renderBookings();
+}
+
+/* ============================================================
+   8. Взаимодействие
+   ============================================================ */
+
+function showMessage(text, type){
+  cardMsgEl.textContent = text;
+  cardMsgEl.className = 'card-msg ' + (type === 'error' ? 'is-error' : 'is-success');
+}
+
+function clearMessage(){
+  cardMsgEl.textContent = '';
+  cardMsgEl.className = 'card-msg';
+}
+
+function selectHouse(id){
+  const house = HOUSES.find(function (h) { return h.id === id; });
+  if (!house) return;
+
+  if (!matchesFilters(house)) {
+    showMessage('«' + house.name + '» скрыт фильтрами и недоступен для выбора.', 'error');
+    render();
+    return;
+  }
+
+  if (!isAvailable(house.id, state.checkIn, state.nights)) {
+    showMessage(
+      '«' + house.name + '» уже забронирован на выбранные даты. Выберите другие даты или другой дом.',
+      'error'
+    );
+    render();
+    return;
+  }
+
+  state.selectedId = id;
+  clearMessage();
+  render();
+}
+
+function confirmBooking(){
+  const houseId = houseSelectEl.value;
+
+  /* —— Ошибка: пустой выбор —— */
+  if (!houseId) {
+    showMessage('Сначала выберите дом (сейчас ничего не выбрано).', 'error');
+    return;
+  }
+
+  const house = HOUSES.find(function (h) { return h.id === houseId; });
+  if (!house) {
+    showMessage('Выбранный дом не найден. Выберите другой.', 'error');
+    return;
+  }
+
+  /* —— Ошибки: недопустимые значения —— */
+  if (dayNumber(state.checkIn) === null) {
+    showMessage('Выберите корректную дату заезда (поле не может быть пустым).', 'error');
+    return;
+  }
+  if (dayNumber(state.checkIn) < dayNumber(todayISO())) {
+    showMessage('Дата заезда не может быть раньше сегодняшнего дня.', 'error');
+    return;
+  }
+  if (!Number.isFinite(state.nights) || !Number.isInteger(state.nights) || state.nights < 1) {
+    showMessage('Количество ночей должно быть целым числом больше 0.', 'error');
+    return;
+  }
+  if (state.nights > 30) {
+    showMessage('За одно бронирование можно забронировать не более 30 ночей.', 'error');
+    return;
+  }
+  if (!isAvailable(houseId, state.checkIn, state.nights)) {
+    showMessage('Этот дом уже забронирован на выбранные даты. Выберите другие даты или другой дом.', 'error');
+    return;
+  }
+
+  /* —— Создание записи —— */
+  const booking = {
+    id: 'bk_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+    houseId: houseId,
+    houseName: house.name,
+    checkIn: state.checkIn,
+    nights: state.nights,
+    total: state.nights * house.price,
+    createdAt: new Date().toISOString()
+  };
+
+  state.bookings.push(booking);
+  saveBookings();
+  render();
+
+  showMessage(
+    '✅ Бронирование успешно: ' + house.name + ', ' + booking.checkIn + ' заезд, ' +
+    booking.nights + ' ноч., итого ¥' + booking.total + '.',
+    'success'
+  );
+}
+
+function cancelBooking(id){
+  const idx = state.bookings.findIndex(function (b) { return b.id === id; });
+  if (idx === -1) return;
+
+  const removed = state.bookings[idx];
+  state.bookings.splice(idx, 1);
+  saveBookings();
+  render();
+
+  showMessage(
+    'Бронирование «' + removed.houseName + '» отменено. Дом снова доступен для бронирования.',
+    'success'
+  );
+}
+
+/* —— Дата и количество ночей —— */
+
+checkInInput.addEventListener('change', function () {
+  state.checkIn = checkInInput.value;
+  clearMessage();
+  render();
+});
+
+nightsInput.addEventListener('input', function () {
+  const raw = nightsInput.value.trim();
+  state.nights = raw === '' ? NaN : Number(raw);
+  render();
+});
+
+/* —— Фильтры —— */
+
+capRange.addEventListener('input', function () {
+  state.minCapacity = Number(capRange.value);
+  capOut.textContent = state.minCapacity;
+  render();
+});
+
+priceRange.addEventListener('input', function () {
+  state.maxPrice = Number(priceRange.value);
+  priceOut.textContent = '¥' + state.maxPrice;
+  render();
+});
+
+/* —— Выбор из раскрывающегося списка —— */
+
+houseSelectEl.addEventListener('change', function () {
+  const id = houseSelectEl.value;
+  if (!id) {
+    state.selectedId = null;
+    clearMessage();
+    render();
+    return;
+  }
+  selectHouse(id);
+});
+
+confirmBtn.addEventListener('click', confirmBooking);
+
+/* ============================================================
+   9. Запуск
+   ============================================================ */
+
+function init(){
+  buildSelect();
+  buildMap();
+  buildList();
+
+  checkInInput.value = state.checkIn;
+  nightsInput.value  = String(state.nights);
+  capRange.value     = String(state.minCapacity);
+  priceRange.value   = String(state.maxPrice);
+  capOut.textContent = state.minCapacity;
+  priceOut.textContent = '¥' + state.maxPrice;
+
+  render();
+}
+
+init();
+</script>
+</body>
+</html>
